@@ -1,14 +1,19 @@
 """Resolve the official Bambu Lab X1 Carbon profiles shipped with OrcaSlicer into flat JSON files.
 
-Usage: ORCA_PROFILE_DIR=/opt/orcaslicer/profiles ORCA_PROFILES_REF=v2.5.3 python3 build_profiles.py
+Usage: python3 build_profiles.py [ORCASLICER_VERSION]   (e.g. 2.5.3 or v2.5.3)
+Env:   ORCA_PROFILE_DIR (default /opt/orcaslicer/profiles), ORCA_PROFILES_REF, ORCA_FILAMENT
 """
 import json
 import os
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-REF = os.environ.get("ORCA_PROFILES_REF", "v2.5.3")
+REF = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].strip() else os.environ.get("ORCA_PROFILES_REF", "v2.5.3")
+REF = REF.strip()
+if REF[0].isdigit():
+    REF = "v" + REF
 BASE = f"https://raw.githubusercontent.com/OrcaSlicer/OrcaSlicer/{REF}/resources/profiles/BBL"
 ROOT = Path(os.environ.get("ORCA_PROFILE_DIR", "/opt/orcaslicer/profiles"))
 SKIP = ("inherits", "from", "include", "setting_id", "renamed_from")
