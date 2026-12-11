@@ -1,0 +1,53 @@
+name: ci-release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install and smoke-test
+        run: |
+          pip install -r requirements.txt
+          python -m py_compile server.py build_profiles.py
+          ORCA_HOME=/tmp python - <<'EOF'
+          import asyncio, importlib.util
+          spec = importlib.util.spec_from_file_location("server", "server.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          names = sorted(t.name for t in asyncio.run(module.mcp.list_tools()))
+          assert names == ["inspect_stl", "list_stl_files", "slice_stl"], names
+          try:
+              module.safe_relative("../escape.stl")
+              raise SystemExit("path traversal not blocked")
+          except ValueError:
+              pass
+          print("ok", names)
+          EOF
+
+  release:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release for VERSION if missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="v$(tr -d '[:space:]' < VERSION)"
+          if gh release view "$v" >/dev/null 2>&1; then
+            echo "$v already released"
+          else
+            gh release create "$v" --target "$GITHUB_SHA" --title "$v" --generate-notes
+          fi
