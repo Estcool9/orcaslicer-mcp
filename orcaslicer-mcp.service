@@ -1,0 +1,18 @@
+[Unit]
+Description=OrcaSlicer MCP (headless slicing over Streamable HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/opt/orcaslicer_data/.env
+WorkingDirectory=/opt/orcaslicer
+StateDirectory=orcaslicer
+ExecStart=/usr/bin/xvfb-run -a /opt/orcaslicer/venv/bin/python /opt/orcaslicer/server.py
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
